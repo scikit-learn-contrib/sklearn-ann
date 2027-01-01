@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from scipy.sparse import csr_array
 
-from sklearn_ann.utils import knn_csr
+from sklearn_ann.utils import knn_csr, or_else_csrs
 
 
 def test_knn_csr_drops_missing() -> None:
@@ -62,3 +63,14 @@ def test_knn_csr_not_distance() -> None:
     np.testing.assert_array_equal(mat.indptr, [0, 2, 3])
     np.testing.assert_array_equal(mat.indices, [1, 0, 0])
     np.testing.assert_array_equal(mat.data, [-3.0, -1.0, -2.0])
+
+
+def test_or_else_csrs() -> None:
+    # Rows where one matrix runs out of entries before the other,
+    # and a kNN graph row ordered by distance rather than by column.
+    csr1 = csr_array(([1.0, 7.0, 2.0], [1, 0, 2], [0, 2, 3, 3]), shape=(3, 3))
+    csr2 = csr_array(np.array([[0.0, 5.0, 3.0], [6.0, 0.0, 0.0], [4.0, 0.0, 0.0]]))
+    mat = or_else_csrs(csr1, csr2)
+    np.testing.assert_array_equal(mat.indptr, [0, 3, 5, 6])
+    np.testing.assert_array_equal(mat.indices, [0, 1, 2, 0, 2, 0])
+    np.testing.assert_array_equal(mat.data, [7.0, 1.0, 3.0, 6.0, 2.0, 4.0])

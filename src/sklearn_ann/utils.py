@@ -61,6 +61,9 @@ def or_else_csrs(csr1: csr_array, csr2: csr_array) -> csr_array:
     # Possible TODO: Could use numba/Cython to speed this up?
     if csr1.shape != csr2.shape:
         raise ValueError("csr1 and csr2 must be the same shape")
+    # The merge below walks each row in column order
+    csr1 = csr1.sorted_indices()
+    csr2 = csr2.sorted_indices()
     indptr = np.empty_like(csr1.indptr)
     indices: list[int] = []
     data: list[float] = []
@@ -75,9 +78,9 @@ def or_else_csrs(csr1: csr_array, csr2: csr_array) -> csr_array:
                 case None, None:
                     break
                 case None, (cur_index, cur_datum):
-                    pass
+                    cur_csr2 = next(csr2_it, None)
                 case (cur_index, cur_datum), None:
-                    pass
+                    cur_csr1 = next(csr1_it, None)
                 case (cur_index, cur_datum), (i2, _) if cur_index < i2:
                     cur_csr1 = next(csr1_it, None)
                 case (i1, _), (cur_index, cur_datum) if cur_index < i1:
